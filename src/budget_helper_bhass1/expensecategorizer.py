@@ -9,6 +9,7 @@ import yaml
 import util
 
 TOOL_COLUMNS = ['Source', 'TransactionDate', 'Description', 'Amount', 'BH_Category']
+TRANSACTION_DATE_FORMAT = 'mm/dd/yyyy'
 
 class BankDb(Enum):
   CHASE_CREDIT_0 = ['Card', 'Transaction Date','Post Date','Description','Category','Type','Amount','Memo']
@@ -259,10 +260,12 @@ class ExpenseCategorizer:
       for offset, (_, row) in enumerate(rows.iterrows()):
         row_number = start_row + offset
         for column in TOOL_COLUMNS:
-          worksheet.cell(
+          cell = worksheet.cell(
               row=row_number,
               column=positions[column],
               value=self._cell_value(row[column]))
+          if column == 'TransactionDate':
+            cell.number_format = TRANSACTION_DATE_FORMAT
     workbook.save(path)
 
   def _merge_into_workbook(self, df_month_data):
@@ -413,12 +416,14 @@ class ExpenseCategorizer:
     self.output.parent.mkdir(parents=True, exist_ok=True)
   
     logging.info(f'Writing output to {self.output}')
-    with pd.ExcelWriter(self.output,
-      mode="w",
-      #mode="a",
-      #if_sheet_exists="overlay",
-    ) as writer:
-      for mo in range(12):
-        logging.debug(f'Month = {util.month_labels[mo]}')
-        df_month_data[mo].to_excel(writer, sheet_name=util.month_labels[mo], index=False)
+    with pd.ExcelWriter(self.output, engine='openpyxl') as writer:
+      for sheet_name, df in zip(util.month_labels, df_month_data):
+        logging.debug(f'Month = {sheet_name}')
+        df.to_excel(writer, sheet_name=sheet_name, index=False)
+        # pandas 1.4.2 ignores datetime_format with the openpyxl engine.
+        worksheet = writer.sheets[sheet_name]
+        date_column = df.columns.get_loc('TransactionDate') + 1
+        for row in range(2, worksheet.max_row + 1):
+          cell = worksheet.cell(row=row, column=date_column)
+          cell.number_format = TRANSACTION_DATE_FORMAT
 

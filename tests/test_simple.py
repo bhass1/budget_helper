@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 import pandas as pd
 import pandas.testing as pdt
 import sys
@@ -23,6 +24,10 @@ def test_simple_e2e(set_log, tmp_path):
   output_book = pd.ExcelFile(test_out)
   golden_book = pd.ExcelFile('tests/test-simple/golden.xlsx')
   assert output_book.sheet_names == golden_book.sheet_names
+
+  date_cell = output_book.book['Jan']['B2']
+  assert date_cell.value == datetime(2022, 1, 29)
+  assert date_cell.number_format == 'mm/dd/yyyy'
 
   for sheet_name in golden_book.sheet_names:
     df_test_out = pd.read_excel(output_book, sheet_name=sheet_name)
