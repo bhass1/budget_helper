@@ -1,3 +1,6 @@
+from datetime import datetime
+
+from openpyxl import load_workbook
 import pandas as pd
 import pytest
 
@@ -91,6 +94,13 @@ def test_merge_adds_new_rows_to_existing_sheet(tmp_path):
   assert len(df) == 3
   assert df.iloc[1]['Amount'] == -22.22
   assert df.iloc[2]['Amount'] == -33.33
+
+  jan = load_workbook(merge_file)['Jan']
+  assert jan['B2'].number_format == 'General'  # Existing row
+  assert jan['B3'].value == datetime(2022, 1, 2)
+  assert jan['B3'].number_format == 'mm/dd/yyyy'
+  assert jan['B4'].number_format == 'mm/dd/yyyy'
+
   # Non-month sheet preserved
   notes = pd.read_excel(merge_file, sheet_name='Notes')
   assert notes['Note'].tolist() == ['hello']
